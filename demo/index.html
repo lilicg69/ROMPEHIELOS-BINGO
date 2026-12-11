@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo humano</title>
+<meta name="claude:search" content="Juego de bingo humano para reuniones. Cada invitado escribe su nombre y elige un número del 1 al 50, recibe una tarjeta de 3 por 3 con preguntas del tipo encuentra a alguien que, anota el nombre de cada persona que cumple y toca BINGO al llenar las nueve casillas. Colores vivos, pensado para celulares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: una columna de 460px, tarjetas con borde grueso y sombra plana, fiesta en teal, rosa y sol */
+:root{--teal:#0b7a86;--ink:#10242e;--pink:#ff3d81;--sun:#ffc531;--paper:#ffffff;--mint:#d3f3ee;--display:'Bowlby One','Arial Black',Impact,sans-serif;--body:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--teal);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+
+<!-- PANTALLA 1: BIENVENIDA -->
+<style>
+.wrap{max-width:460px;margin:0 auto;padding:22px 16px 40px}
+.panel{background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);padding:22px 20px}
+.eyebrow{display:inline-block;background:var(--sun);border:2.5px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+h1{font-family:var(--display);font-weight:400;font-size:36px;line-height:1.05;margin:14px 0 12px;text-wrap:balance}
+h1 mark{background:var(--pink);color:#fff;padding:0 8px;border-radius:8px;display:inline-block;transform:rotate(-2deg)}
+.lead{margin:0 0 16px;max-width:42ch}
+.rules{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}
+.rules li{display:flex;gap:10px;align-items:flex-start;background:var(--mint);border-radius:12px;padding:9px 12px;font-size:15px}
+.rules b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-weight:700}
+.field small{opacity:.75}
+.field input{border:2.5px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:18px;background:#fff;width:100%}
+.field input.num{font-family:var(--display);font-size:28px;text-align:center;letter-spacing:.04em}
+.err{color:#b0124a;font-weight:700;min-height:1.3em;margin:0 0 6px;font-size:15px}
+.btn{display:block;width:100%;border:3px solid var(--ink);border-radius:14px;padding:14px 16px;font-family:var(--display);font-size:20px;background:var(--pink);color:#fff;box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.alt{background:#fff;color:var(--ink);font-family:var(--body);font-weight:700;font-size:16px;box-shadow:3px 3px 0 var(--ink)}
+</style>
+<section id="s-welcome" class="wrap" hidden>
+  <div class="panel">
+    <span class="eyebrow">Bingo humano</span>
+    <h1>Encuentra a <mark>alguien</mark> que...</h1>
+    <p class="lead">Recorre la sala, pregunta y anota el nombre de quien cumpla cada casilla. Gana quien llene las 9 primero.</p>
+    <ul class="rules">
+      <li><b>1</b><span>Trata de no repetir nombres. Si alguien cumple varias casillas, anótalo.</span></li>
+      <li><b>2</b><span>Pregunta cara a cara. Nada de adivinar.</span></li>
+      <li><b>3</b><span>Con las 9 llenas, toca BINGO y enseña tu pantalla.</span></li>
+    </ul>
+    <form id="f-start" novalidate>
+      <div class="field">
+        <label for="in-name">Tu nombre</label>
+        <input id="in-name" type="text" autocomplete="given-name" maxlength="30" placeholder="Por ejemplo, Lili">
+      </div>
+      <div class="field">
+        <label for="in-num">Tu número, del 1 al 50</label>
+        <input id="in-num" class="num" type="number" inputmode="numeric" min="1" max="50" placeholder="__">
+        <small>Es el que te dieron al llegar.</small>
+      </div>
+      <p class="err" id="err-start" role="alert"></p>
+      <button class="btn" type="submit">Ver mi tarjeta</button>
+    </form>
+  </div>
+</section>
+
+<!-- PANTALLA 2: TARJETA -->
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;color:#fff;margin-bottom:10px}
+.top h2{font-family:var(--display);font-weight:400;font-size:24px;line-height:1.1;margin:0;overflow-wrap:anywhere}
+.tag{flex:none;background:var(--sun);color:var(--ink);border:2.5px solid var(--ink);border-radius:12px;padding:4px 10px;font-weight:700;font-size:13px;text-align:center;line-height:1.2}
+.tag b{display:block;font-family:var(--display);font-weight:400;font-size:22px}
+.prog{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;margin-bottom:12px}
+.track{flex:1;height:16px;background:#fff;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--sun);border-right:2.5px solid var(--ink);transition:width .35s}
+.fill.zero{border-right:0}
+.stem{color:#fff;font-weight:700;margin:0 0 8px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:128px;padding:8px;background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s,background .2s}
+.cell:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.cell .em{font-size:22px;line-height:1}
+.cell .tx{font-size:12.5px;line-height:1.25;font-weight:500;overflow-wrap:anywhere;hyphens:auto}
+.cell .who{display:none;margin-top:auto;width:100%;background:#fff;color:var(--ink);border-radius:8px;padding:2px 6px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.on{background:var(--pink);color:#fff}
+.cell.on .who{display:block}
+.cell.on .tx{opacity:.92}
+.foot{margin-top:18px;text-align:center}
+.link{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;cursor:pointer;padding:8px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;display:flex;justify-content:center;pointer-events:none}
+.dock .btn{pointer-events:auto;max-width:420px;font-size:30px;background:var(--sun);color:var(--ink);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+.pad{height:90px}
+</style>
+<section id="s-card" class="wrap" hidden>
+  <div class="top">
+    <h2 id="c-hello">Hola</h2>
+    <div class="tag">Tarjeta<b id="c-letter">A</b></div>
+  </div>
+  <div class="prog"><div class="track"><div class="fill zero" id="c-fill"></div></div><span id="c-count">0 de 9</span></div>
+  <p class="stem">Encuentra a alguien que... Toca la casilla cuando lo encuentres.</p>
+  <div class="grid" id="c-grid"></div>
+  <div class="foot"><button class="link" id="b-reset" type="button">Empezar de nuevo</button></div>
+  <div class="pad"></div>
+  <div class="dock" id="c-dock" hidden><button class="btn" id="b-bingo" type="button">¡BINGO!</button></div>
+</section>
+
+<!-- PANTALLA 3: VICTORIA -->
+<style>
+#s-win{position:relative}
+.win-h{font-family:var(--display);font-weight:400;font-size:56px;line-height:1;margin:6px 0 8px;color:var(--pink);text-shadow:3px 3px 0 var(--ink)}
+.clock{display:inline-block;background:var(--ink);color:#fff;border-radius:12px;padding:6px 14px;font-family:var(--display);font-size:26px;letter-spacing:.04em;font-variant-numeric:tabular-nums;margin:6px 0 12px}
+.answers{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:6px}
+.answers li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:14px;border-bottom:1.5px dashed #b9c9cf;padding-bottom:6px}
+.answers li:last-child{border-bottom:0}
+.answers strong{display:block}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+</style>
+<section id="s-win" class="wrap" hidden>
+  <div class="panel">
+    <span class="eyebrow">Tarjeta <span id="w-letter">A</span></span>
+    <h2 class="win-h">¡Bingo!</h2>
+    <p style="margin:0" id="w-text"></p>
+    <div class="clock" id="w-clock">00:00:00</div>
+    <p style="margin:0;font-weight:700">Enseña esta pantalla al anfitrión. Gana quien llegue primero con los 9 nombres.</p>
+    <ul class="answers" id="w-list"></ul>
+    <button class="btn alt" id="b-back" type="button">Volver a mi tarjeta</button>
+  </div>
+</section>
+<canvas id="confetti" hidden></canvas>
+
+<!-- DIÁLOGOS -->
+<style>
+.ov{position:fixed;inset:0;background:rgba(16,36,46,.72);display:flex;align-items:flex-start;justify-content:center;padding:9vh 16px 16px;z-index:10;overflow:auto}
+.dlg{width:100%;max-width:420px;background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);padding:18px}
+.dlg .kick{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px;opacity:.7}
+.dlg .q{font-family:var(--display);font-size:22px;line-height:1.15;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start}
+.dlg .q span:first-child{font-size:30px;line-height:1}
+.dlg .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.dlg .row .btn{font-size:17px;padding:12px}
+.dlg .row.one{grid-template-columns:1fr}
+.dlg .del{background:none;border:0;color:#b0124a;font-weight:700;text-decoration:underline;cursor:pointer;margin-top:10px;padding:6px}
+</style>
+<div class="ov" id="ov-name" hidden>
+  <form class="dlg" id="f-name" novalidate role="dialog" aria-modal="true" aria-labelledby="d-q">
+    <p class="kick">Encuentra a alguien que...</p>
+    <p class="q" id="d-q"><span id="d-em"></span><span id="d-tx"></span></p>
+    <div class="field">
+      <label for="in-who">¿Quién es?</label>
+      <input id="in-who" type="text" maxlength="30" autocomplete="off" placeholder="Nombre de la persona">
+    </div>
+    <p class="err" id="err-who" role="alert"></p>
+    <div class="row">
+      <button class="btn alt" id="b-cancel" type="button">Cancelar</button>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+    <button class="del" id="b-clear" type="button" hidden>Borrar este nombre</button>
+  </form>
+</div>
+<div class="ov" id="ov-reset" hidden>
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="r-t">
+    <p class="q" id="r-t" style="margin-bottom:8px">¿Empezar de nuevo?</p>
+    <p style="margin:0 0 12px">Se borran tus nombres y podrás elegir otra tarjeta.</p>
+    <div class="row">
+      <button class="btn alt" id="r-no" type="button">No, seguir</button>
+      <button class="btn" id="r-yes" type="button">Sí, borrar</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+/*DATA*/
+const Q={
+ 1:['✈️','ha viajado a más de 5 países'],
+ 2:['🎺','sabe tocar un instrumento que no sea guitarra ni piano'],
+ 3:['🌟','ha conocido en persona a alguien famoso'],
+ 4:['🦎','tiene una mascota que no es perro ni gato'],
+ 5:['🏙️','viene de una ciudad que no es CDMX'],
+ 6:['🏃','ha participado en un maratón completo o Iron Man / Woman'],
+ 9:['🧳','ha viajado solo o sola a otro país por placer'],
+ 10:['🗣️','habla más de dos idiomas'],
+ 11:['⛺','ha dormido bajo las estrellas'],
+ 12:['🤹','tiene un talento poco común'],
+ 13:['🎓','estudió más de una carrera'],
+ 14:['🌍','ha vivido en otro país un año o más'],
+ 15:['🗃️','colecciona algo'],
+ 16:['🎭','ha participado en una obra de teatro o espectáculo que no fue escolar'],
+ 17:['🪂','ha practicado un deporte extremo'],
+ 21:['🎂','cumple años el mismo mes que tú'],
+ 22:['🌮','conoce más de 10 ciudades de México'],
+ 23:['🎤','le gusta cantar aunque no tenga buena voz'],
+ 24:['🤝','ha hecho voluntariado o participado en una causa social'],
+ 25:['🎸','ha ido al concierto de su artista favorito'],
+ 33:['🎈','ha viajado en globo, helicóptero o avioneta'],
+ 34:['🪁','tiene un hobby poco común'],
+ 35:['🏆','ha ganado un concurso o competencia que no fue escolar'],
+ 36:['🏍️','ha hecho un road trip en motocicleta'],
+ 39:['🪄','sabe hacer un truco con una moneda, una carta o lo que tenga a la mano'],
+ 40:['📖','ha escrito un libro o artículo publicado'],
+ 41:['🤦','ha hecho un ridículo monumental en un momento o lugar inapropiado'],
+ 42:['📜','se sabe de memoria un poema, un monólogo o un discurso'],
+ 43:['📱','ha mandado un mensaje delicado al contacto equivocado'],
+ 44:['🎟️','ha ganado algo en una lotería, rifa o sorteo'],
+ 45:['🖋️','tiene un tatuaje con historia'],
+ 46:['🍀','tiene una superstición que respeta en serio'],
+ 47:['🎒','decidió un viaje el mismo día y salió'],
+ 48:['🎙️','tiene un podcast o ha sido entrevistado para uno'],
+ 49:['🏷️','tiene un apodo y sabe cómo lo ganó'],
+ 50:['🛫','conversó con un desconocido en un avión y se hicieron grandes amigos o pareja']
+};
+const TIER={F:[1,3,5,11,13,15,21,22,23,24,25,41,43,46,49],M:[2,4,9,10,12,16,34,35,44,45,47],D:[6,14,17,33,36,39,40,42,48,50]};
+const CARDS={
+ 1:[4,5,6,12,13,22,43,45,48],
+ 2:[3,10,16,17,23,42,44,46,49],
+ 3:[4,5,17,23,24,35,41,42,47],
+ 4:[5,9,12,21,36,40,41,44,46],
+ 5:[3,13,14,16,21,23,35,39,45],
+ 6:[2,11,21,24,34,40,43,44,50],
+ 7:[9,13,16,25,33,35,39,43,49],
+ 8:[2,4,6,11,14,15,45,46,49],
+ 9:[3,5,12,16,25,33,41,45,50],
+ 10:[1,3,4,23,24,34,36,44,48]
+};
+/*END*/
+
+const KEY='bingo-humano-demo-v1';
+const LETTERS='ABCDEFGHIJ';
+let S={name:'',num:0,ans:{},won:0};
+let cur=0;
+const $=id=>document.getElementById(id);
+
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')S=Object.assign(S,o)}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const ver=()=>((S.num-1)%10)+1;
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function order(){
+  const ids=CARDS[ver()].slice();const r=mulberry32(ver()*9301+49297);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  return ids;
+}
+function screen(id){['s-welcome','s-card','s-win'].forEach(s=>{$(s).hidden=(s!==id)});window.scrollTo(0,0);if(id!=='s-win')stopConfetti()}
+
+/* Bienvenida */
+$('f-start').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('in-name').value.trim();const n=parseInt($('in-num').value,10);
+  const err=$('err-start');
+  if(!name){err.textContent='Escribe tu nombre.';$('in-name').focus();return}
+  if(!(n>=1&&n<=50)){err.textContent='Elige un número del 1 al 50.';$('in-num').focus();return}
+  err.textContent='';
+  S={name,num:n,ans:{},won:0};save();render();screen('s-card');
+});
+
+/* Tarjeta */
+function render(){
+  $('c-hello').textContent='Hola, '+S.name;
+  $('c-letter').textContent=LETTERS[ver()-1];
+  const g=$('c-grid');g.textContent='';
+  let count=0;
+  order().forEach(q=>{
+    const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.q=q;
+    const em=document.createElement('span');em.className='em';em.textContent=Q[q][0];
+    const tx=document.createElement('span');tx.className='tx';tx.textContent=Q[q][1];
+    const who=document.createElement('span');who.className='who';
+    b.append(em,tx,who);
+    if(S.ans[q]){b.classList.add('on');who.textContent='✓ '+S.ans[q];count++}
+    b.setAttribute('aria-label','Encuentra a alguien que '+Q[q][1]+(S.ans[q]?'. Anotado: '+S.ans[q]:'. Sin anotar'));
+    b.addEventListener('click',()=>openName(q));
+    g.append(b);
+  });
+  $('c-count').textContent=count+' de 9';
+  const f=$('c-fill');f.style.width=(count/9*100)+'%';f.classList.toggle('zero',count===0);
+  $('c-dock').hidden=(count<9);
+}
+
+function openName(q){
+  cur=q;$('d-em').textContent=Q[q][0];$('d-tx').textContent=Q[q][1];
+  $('in-who').value=S.ans[q]||'';$('err-who').textContent='';$('b-clear').hidden=!S.ans[q];
+  $('ov-name').hidden=false;setTimeout(()=>$('in-who').focus(),30);
+}
+function closeName(){$('ov-name').hidden=true;cur=0}
+$('b-cancel').addEventListener('click',closeName);
+$('ov-name').addEventListener('click',e=>{if(e.target===$('ov-name'))closeName()});
+$('b-clear').addEventListener('click',()=>{delete S.ans[cur];save();render();closeName()});
+$('f-name').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('in-who').value.trim().replace(/\s+/g,' ');const err=$('err-who');
+  if(!v){err.textContent='Escribe el nombre de la persona.';return}
+  if(norm(v)===norm(S.name)){err.textContent='Tu nombre no cuenta. Busca a otra persona.';return}
+  S.ans[cur]=v;save();render();closeName();
+});
+
+/* Bingo */
+$('b-bingo').addEventListener('click',()=>{
+  if(Object.keys(S.ans).length<9)return;
+  if(!S.won){S.won=Date.now();save()}
+  showWin();
+});
+function showWin(){
+  $('w-letter').textContent=LETTERS[ver()-1];
+  $('w-text').textContent=S.name+', llenaste las 9 casillas.';
+  $('w-clock').textContent=new Date(S.won).toLocaleTimeString('es-MX',{hour12:false});
+  const ul=$('w-list');ul.textContent='';
+  order().forEach(q=>{
+    const li=document.createElement('li');
+    const e=document.createElement('span');e.textContent=Q[q][0];
+    const d=document.createElement('div');
+    const s=document.createElement('strong');s.textContent=S.ans[q]||'';
+    const t=document.createElement('span');t.textContent='Alguien que '+Q[q][1];
+    d.append(s,t);li.append(e,d);ul.append(li);
+  });
+  screen('s-win');startConfetti();
+}
+$('b-back').addEventListener('click',()=>{screen('s-card')});
+
+/* Reinicio */
+$('b-reset').addEventListener('click',()=>{$('ov-reset').hidden=false});
+$('r-no').addEventListener('click',()=>{$('ov-reset').hidden=true});
+$('r-yes').addEventListener('click',()=>{
+  S={name:'',num:0,ans:{},won:0};save();
+  $('in-name').value='';$('in-num').value='';$('ov-reset').hidden=true;screen('s-welcome');
+});
+
+/* Confeti */
+let raf=0;
+function stopConfetti(){cancelAnimationFrame(raf);const c=$('confetti');c.hidden=true}
+function startConfetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('confetti');c.hidden=false;const x=c.getContext('2d');
+  const dpr=window.devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;x.scale(dpr,dpr);
+  const cols=['#ff3d81','#ffc531','#ffffff','#0b7a86','#10242e'];
+  const P=Array.from({length:140},()=>({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,w:6+Math.random()*7,h:8+Math.random()*10,vy:2+Math.random()*3.5,vx:-1.2+Math.random()*2.4,r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function tick(t){
+    x.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(t-t0<4500)raf=requestAnimationFrame(tick);else stopConfetti();
+  })(t0);
+}
+
+/* Inicio */
+load();
+if(S.name&&S.num>=1&&S.num<=50){render();if(S.won&&Object.keys(S.ans).length===9)showWin();else screen('s-card')}
+else screen('s-welcome');
+</script>
+</body>
+</html>
