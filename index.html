@@ -50,7 +50,7 @@ h1 mark{background:var(--pink);color:#fff;padding:0 8px;border-radius:8px;displa
     <h1>Encuentra a <mark>alguien</mark> que...</h1>
     <p class="lead">Recorre la sala, pregunta y anota el nombre de quien cumpla cada casilla. Gana quien llene las 9 primero.</p>
     <ul class="rules">
-      <li><b>1</b><span>Una casilla por persona. No repitas nombres.</span></li>
+      <li><b>1</b><span>Trata de no repetir nombres. Si alguien cumple varias casillas, anótalo.</span></li>
       <li><b>2</b><span>Pregunta cara a cara. Nada de adivinar.</span></li>
       <li><b>3</b><span>Con las 9 llenas, toca BINGO y enseña tu pantalla.</span></li>
     </ul>
@@ -296,7 +296,6 @@ $('f-name').addEventListener('submit',e=>{
   const v=$('in-who').value.trim().replace(/\s+/g,' ');const err=$('err-who');
   if(!v){err.textContent='Escribe el nombre de la persona.';return}
   if(norm(v)===norm(S.name)){err.textContent='Tu nombre no cuenta. Busca a otra persona.';return}
-  for(const k in S.ans){if(+k!==cur&&norm(S.ans[k])===norm(v)){err.textContent='Ya anotaste a '+S.ans[k]+' en otra casilla. Busca a otra persona.';return}}
   S.ans[cur]=v;save();render();closeName();
 });
 
